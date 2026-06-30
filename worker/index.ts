@@ -11,6 +11,38 @@ export { WorkflowStatusDO } from "./durable-object";
  * - POST /api/workflow/event/:id - Send events to workflow
  * - GET /ws - WebSocket connection for real-time updates
  */
+interface ApprovalPayload {
+	approved: boolean;
+	comment?: string;
+}
+
+const MAX_COMMENT_LENGTH = 1000;
+
+/**
+ * Validate and normalize the user-approval event payload.
+ * Returns the sanitized payload, or null if the input is invalid.
+ */
+function parseApprovalPayload(body: unknown): ApprovalPayload | null {
+	if (typeof body !== "object" || body === null) {
+		return null;
+	}
+
+	const { approved, comment } = body as Record<string, unknown>;
+
+	if (typeof approved !== "boolean") {
+		return null;
+	}
+
+	if (comment !== undefined) {
+		if (typeof comment !== "string" || comment.length > MAX_COMMENT_LENGTH) {
+			return null;
+		}
+		return { approved, comment };
+	}
+
+	return { approved };
+}
+
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
@@ -71,16 +103,33 @@ export default {
 				);
 			}
 
+			let body: unknown;
 			try {
-				const body = (await request.json()) as {
-					approved: boolean;
-					comment?: string;
-				};
+				body = await request.json();
+			} catch {
+				return Response.json(
+					{ error: "Request body must be valid JSON" },
+					{ status: 400 },
+				);
+			}
+
+			const approval = parseApprovalPayload(body);
+			if (!approval) {
+				return Response.json(
+					{
+						error:
+							"Invalid payload: 'approved' must be a boolean and 'comment' an optional string (max 1000 chars)",
+					},
+					{ status: 400 },
+				);
+			}
+
+			try {
 				const instance = await env.MY_WORKFLOW.get(instanceId);
 
 				await instance.sendEvent({
 					type: "user-approval",
-					payload: body,
+					payload: approval,
 				});
 
 				return Response.json({
