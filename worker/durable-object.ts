@@ -78,9 +78,9 @@ export class WorkflowStatusDO extends DurableObject {
 		const allCompleted = Array.from(this.stepStatuses.values()).every(
 			(s) => s === "completed",
 		);
-		if (allCompleted) {
-			this.workflowStatus = "completed";
-			this.currentStep = null;
+		if (allCompleted && this.workflowStatus !== "error") {
+		        this.workflowStatus = "completed";
+		        this.currentStep = null;
 		}
 
 		await this.ctx.storage.put(
@@ -99,6 +99,12 @@ export class WorkflowStatusDO extends DurableObject {
 	 */
 	async webSocketMessage(ws: WebSocket, _message: string): Promise<void> {
 		ws.send(JSON.stringify(this.getStateMessage()));
+	}
+
+	async setWorkflowError(): Promise<void> {
+	        this.workflowStatus = "error";
+	        await this.ctx.storage.put("workflowStatus", this.workflowStatus);
+	        this.broadcast(this.getStateMessage());
 	}
 
 	/**
@@ -124,7 +130,8 @@ export class WorkflowStatusDO extends DurableObject {
 		for (const socket of sockets) {
 			try {
 				socket.send(json);
-			} catch {
+			} catch (error) {
+			        console.error("Failed to broadcast workflow update", error);
 				// Ignore errors for disconnected sockets
 			}
 		}

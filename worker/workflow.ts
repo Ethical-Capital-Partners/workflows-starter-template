@@ -28,38 +28,53 @@ export class MyWorkflow extends WorkflowEntrypoint<
 				const doId = this.env.WORKFLOW_STATUS.idFromName(instanceId);
 				const stub = this.env.WORKFLOW_STATUS.get(doId);
 				await stub.updateStep(stepName, status);
-			} catch {
-				// Silently fail
+			} catch (error) {
+				console.error("Failed to notify step status", error);
 			}
 		};
 
-		// Step 1: Basic step - shows step.do usage
-		await notifyStep("process data", "running");
-		const result = await step.do("process data", async () => {
-			await new Promise((resolve) => setTimeout(resolve, 1000));
-			return { processed: true, timestamp: Date.now() };
-		});
-		await notifyStep("process data", "completed");
+		const notifyError = async () => {
+			try {
+				const doId = this.env.WORKFLOW_STATUS.idFromName(instanceId);
+				const stub = this.env.WORKFLOW_STATUS.get(doId);
+				await stub.setWorkflowError();
+			} catch (error) {
+				console.error("Failed to notify workflow error", error);
+			}
+		};
 
-		// Step 2: Sleep step - shows step.sleep for delays
-		await notifyStep("wait 2 seconds", "running");
-		await step.sleep("wait 2 seconds", "2 seconds");
-		await notifyStep("wait 2 seconds", "completed");
+		try {
+			// Step 1: Basic step - shows step.do usage
+			await notifyStep("process data", "running");
+			const result = await step.do("process data", async () => {
+				await new Promise((resolve) => setTimeout(resolve, 1000));
+				return { processed: true, timestamp: Date.now() };
+			});
+			await notifyStep("process data", "completed");
 
-		// Step 3: Wait for event - shows interactive step.waitForEvent
-		await notifyStep("wait for approval", "waiting");
-		const approval = await step.waitForEvent("wait for approval", {
-			type: "user-approval",
-			timeout: "60 minutes",
-		});
-		await notifyStep("wait for approval", "completed");
+			// Step 2: Sleep step - shows step.sleep for delays
+			await notifyStep("wait 2 seconds", "running");
+			await step.sleep("wait 2 seconds", "2 seconds");
+			await notifyStep("wait 2 seconds", "completed");
 
-		// Step 4: Final step
-		await notifyStep("final", "running");
-		await step.do("final", async () => {
-			console.log("Results:", { result, approval: approval.payload });
-			await new Promise((resolve) => setTimeout(resolve, 1000));
-		});
-		await notifyStep("final", "completed");
+			// Step 3: Wait for event - shows interactive step.waitForEvent
+			await notifyStep("wait for approval", "waiting");
+			const approval = await step.waitForEvent("wait for approval", {
+				type: "user-approval",
+				timeout: "60 minutes",
+			});
+			await notifyStep("wait for approval", "completed");
+
+			// Step 4: Final step
+			await notifyStep("final", "running");
+			await step.do("final", async () => {
+				console.log("Results:", { result, approval: approval.payload });
+				await new Promise((resolve) => setTimeout(resolve, 1000));
+			});
+			await notifyStep("final", "completed");
+		} catch (error) {
+			await notifyError();
+			throw error;
+		}
 	}
 }

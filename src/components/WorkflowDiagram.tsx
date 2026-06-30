@@ -50,7 +50,7 @@ export function WorkflowDiagram({
 		if (!instanceId) return;
 
 		try {
-			await fetch(`/api/workflow/event/${instanceId}`, {
+			const response = await fetch(`/api/workflow/event/${instanceId}`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -58,8 +58,11 @@ export function WorkflowDiagram({
 					comment: approved ? "Approved via UI" : "Rejected via UI",
 				}),
 			});
-		} catch {
-			// Silently fail - workflow will timeout if event not received
+
+			if (!response.ok) throw new Error("Failed to send approval");
+		} catch (error) {
+		        console.error("Failed to send workflow response", error);
+		        alert("Failed to send response. Please try again.");
 		}
 	};
 

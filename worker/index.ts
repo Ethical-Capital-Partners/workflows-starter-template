@@ -28,7 +28,8 @@ export default {
 					instanceId: instance.id,
 					message: "Workflow started successfully",
 				});
-			} catch {
+			} catch (error) {
+				console.error("Failed to start workflow", error);
 				return Response.json(
 					{ error: "Failed to start workflow" },
 					{ status: 500 },
@@ -50,7 +51,8 @@ export default {
 				const instance = await env.MY_WORKFLOW.get(instanceId);
 				const status = await instance.status();
 				return Response.json(status);
-			} catch {
+			} catch (error) {
+				console.error("Failed to get workflow status", error);
 				return Response.json(
 					{ error: "Failed to get workflow status" },
 					{ status: 500 },
@@ -71,11 +73,25 @@ export default {
 				);
 			}
 
+			let body: {
+				approved: boolean;
+				comment?: string;
+			};
+
 			try {
-				const body = (await request.json()) as {
+				body = (await request.json()) as {
 					approved: boolean;
 					comment?: string;
 				};
+			} catch (error) {
+				console.error("Failed to parse workflow event request body", error);
+				return Response.json(
+					{ error: "Invalid request body" },
+					{ status: 400 },
+				);
+			}
+
+			try {
 				const instance = await env.MY_WORKFLOW.get(instanceId);
 
 				await instance.sendEvent({
@@ -87,7 +103,8 @@ export default {
 					success: true,
 					message: "Event sent successfully",
 				});
-			} catch {
+			} catch (error) {
+				console.error("Failed to send event", error);
 				return Response.json(
 					{ error: "Failed to send event" },
 					{ status: 500 },
@@ -113,7 +130,8 @@ export default {
 				const doId = env.WORKFLOW_STATUS.idFromName(instanceId);
 				const stub = env.WORKFLOW_STATUS.get(doId);
 				return stub.fetch(request);
-			} catch {
+			} catch (error) {
+				console.error("Failed to establish WebSocket connection", error);
 				return new Response("Failed to establish WebSocket connection", {
 					status: 500,
 				});

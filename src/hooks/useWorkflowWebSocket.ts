@@ -69,7 +69,8 @@ export function useWorkflowWebSocket(instanceId: string | null): WorkflowState {
 			dispatch({ type: "DISCONNECTED" });
 		};
 
-		ws.onerror = () => {
+		ws.onerror = (event) => {
+			console.error("WebSocket error", event);
 			// Connection errors handled by onclose
 		};
 
@@ -80,7 +81,8 @@ export function useWorkflowWebSocket(instanceId: string | null): WorkflowState {
 				if (data.type === "workflow_update") {
 					dispatch({ type: "UPDATE", payload: data });
 				}
-			} catch {
+			} catch (error) {
+				console.error("Failed to parse workflow websocket message", error);
 				// Ignore malformed messages
 			}
 		};
