@@ -1,5 +1,6 @@
-import { WorkflowEntrypoint, WorkflowStep } from "cloudflare:workers";
-import type { WorkflowEvent } from "cloudflare:workers";
+import { WorkflowEntrypoint } from "cloudflare:workers";
+import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
+import { getStatusStub } from "./utils";
 
 /**
  * This workflow showcases:
@@ -25,8 +26,7 @@ export class MyWorkflow extends WorkflowEntrypoint<
 			status: "running" | "completed" | "waiting",
 		) => {
 			try {
-				const doId = this.env.WORKFLOW_STATUS.idFromName(instanceId);
-				const stub = this.env.WORKFLOW_STATUS.get(doId);
+				const stub = getStatusStub(this.env, instanceId);
 				await stub.updateStep(stepName, status);
 			} catch {
 				// Silently fail

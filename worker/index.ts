@@ -1,3 +1,4 @@
+import { getInstanceIdFromPath, getStatusStub, jsonError } from "./utils";
 // Export the Workflow and Durable Object classes
 export { MyWorkflow } from "./workflow";
 export { WorkflowStatusDO } from "./durable-object";
@@ -29,21 +30,15 @@ export default {
 					message: "Workflow started successfully",
 				});
 			} catch {
-				return Response.json(
-					{ error: "Failed to start workflow" },
-					{ status: 500 },
-				);
+				return jsonError("Failed to start workflow", 500);
 			}
 		}
 
 		// API: Get workflow status
 		if (url.pathname.startsWith("/api/workflow/status/")) {
-			const instanceId = url.pathname.split("/").pop();
+			const instanceId = getInstanceIdFromPath(url);
 			if (!instanceId) {
-				return Response.json(
-					{ error: "Instance ID required" },
-					{ status: 400 },
-				);
+				return jsonError("Instance ID required", 400);
 			}
 
 			try {
@@ -51,10 +46,7 @@ export default {
 				const status = await instance.status();
 				return Response.json(status);
 			} catch {
-				return Response.json(
-					{ error: "Failed to get workflow status" },
-					{ status: 500 },
-				);
+				return jsonError("Failed to get workflow status", 500);
 			}
 		}
 
@@ -63,12 +55,9 @@ export default {
 			url.pathname.startsWith("/api/workflow/event/") &&
 			request.method === "POST"
 		) {
-			const instanceId = url.pathname.split("/").pop();
+			const instanceId = getInstanceIdFromPath(url);
 			if (!instanceId) {
-				return Response.json(
-					{ error: "Instance ID required" },
-					{ status: 400 },
-				);
+				return jsonError("Instance ID required", 400);
 			}
 
 			try {
@@ -88,10 +77,7 @@ export default {
 					message: "Event sent successfully",
 				});
 			} catch {
-				return Response.json(
-					{ error: "Failed to send event" },
-					{ status: 500 },
-				);
+				return jsonError("Failed to send event", 500);
 			}
 		}
 
@@ -110,8 +96,7 @@ export default {
 			}
 
 			try {
-				const doId = env.WORKFLOW_STATUS.idFromName(instanceId);
-				const stub = env.WORKFLOW_STATUS.get(doId);
+				const stub = getStatusStub(env, instanceId);
 				return stub.fetch(request);
 			} catch {
 				return new Response("Failed to establish WebSocket connection", {
@@ -120,6 +105,6 @@ export default {
 			}
 		}
 
-		return Response.json({ error: "Not Found" }, { status: 404 });
+		return jsonError("Not Found", 404);
 	},
 } satisfies ExportedHandler<Env>;

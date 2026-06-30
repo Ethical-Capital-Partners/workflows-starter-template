@@ -4,6 +4,7 @@ import { CodeDisplay } from "./components/CodeDisplay";
 import { BackgroundDots } from "./components/BackgroundDots";
 import { useWorkflowWebSocket } from "./hooks/useWorkflowWebSocket";
 import { WORKFLOW_STEPS } from "./types";
+import { startWorkflow } from "./api";
 
 function App() {
 	const [instanceId, setInstanceId] = useState<string | null>(null);
@@ -32,15 +33,7 @@ function App() {
 		setIsStarting(true);
 
 		try {
-			const response = await fetch("/api/workflow/start", {
-				method: "POST",
-			});
-
-			if (!response.ok) {
-				throw new Error("Failed to start workflow");
-			}
-
-			const data = await response.json();
+			const data = await startWorkflow();
 			setInstanceId(data.instanceId);
 		} catch {
 			alert("Failed to start workflow. Please try again.");
