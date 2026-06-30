@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useEffect } from "react";
 import type { StepDefinition, StepStatus } from "../types";
+import { sendApprovalEvent } from "../api";
 
 // Layout constants
 const NODE_HEIGHT = 48;
@@ -50,14 +51,7 @@ export function WorkflowDiagram({
 		if (!instanceId) return;
 
 		try {
-			await fetch(`/api/workflow/event/${instanceId}`, {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					approved,
-					comment: approved ? "Approved via UI" : "Rejected via UI",
-				}),
-			});
+			await sendApprovalEvent(instanceId, approved);
 		} catch {
 			// Silently fail - workflow will timeout if event not received
 		}
